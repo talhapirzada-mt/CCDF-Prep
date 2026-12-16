@@ -1,0 +1,13 @@
+xcode-select: error: unable to read data link at '/var/db/xcode_select_link', expected symbolic link (Operation not permitted)
+test_exhausted_retries_raises_last_error (test_stream_handler.TestRetryWithBackoff.test_exhausted_retries_raises_last_error) ... ok
+test_non_retryable_400_fails_immediately (test_stream_handler.TestRetryWithBackoff.test_non_retryable_400_fails_immediately) ... ok
+test_retries_429_and_529_with_exponential_backoff_and_retry_after (test_stream_handler.TestRetryWithBackoff.test_retries_429_and_529_with_exponential_backoff_and_retry_after) ... ok
+test_retries_mid_stream_error_and_timeout (test_stream_handler.TestRetryWithBackoff.test_retries_mid_stream_error_and_timeout) ... ok
+test_all_seven_stop_reasons (test_stream_handler.TestStopReasonHandling.test_all_seven_stop_reasons) ... ok
+test_incomplete_stream_raises_without_message_stop (test_stream_handler.TestStreamProcessing.test_incomplete_stream_raises_without_message_stop) ... ok
+test_multi_block_stream_ignores_ping_and_unknown_events (test_stream_handler.TestStreamProcessing.test_multi_block_stream_ignores_ping_and_unknown_events) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.000s
+
+
