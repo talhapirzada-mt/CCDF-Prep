@@ -1,14 +1,7 @@
-# CCDF-Prep
+# CCDV-F Prep Labs
 
+Hands-on labs and exercises for the **Claude Certified Developer – Foundations (CCDV-F)** certification.
 
-## Files
-- `stream_handler.py`:
-  - `process_stream(events)` — parses `message_start`, `content_block_start/delta/stop`, `message_delta`, `message_stop`, `ping`, and mid-stream `error` events across multi-block responses (`thinking`, `text`, `tool_use`), ignoring unknown event types.
-  - `handle_stop_reason(result)` — routes all 7 `stop_reason` values (`end_turn`, `max_tokens`, `tool_use`, `stop_sequence`, `pause_turn`, `refusal`, `model_context_window_exceeded`).
-  - `call_with_retry(...)` — exponential backoff (honoring `retry_after` on `429`) for transient errors (`429`, `500`, `529`, timeouts, mid-stream errors), failing immediately on non-retryable `4xx` errors (`400`, `401`, `413`).
-- `test_stream_handler.py` — `unittest` suite covering multi-block streams, all 7 stop reasons, incomplete streams, backoff timing, and non-retryable failures.
-
-## Run Tests
-```bash
-python3 -m unittest -v test_stream_handler.py
-```
+## Labs
+- [`W1_2026-12-16/`](./W1_2026-12-16/) — **Day 7:** Recorded SSE stream handler, all 7 `stop_reason` handlers, and exponential backoff retry with a mocked client (`7/7` tests passing).
+- [`W1_2026-12-17/`](./W1_2026-12-17/) — **Day 8:** Config & secrets handling (`ClientConfig`, redaction), per-attempt & total timeout budgets, and idempotent retries (`9/9` tests passing).
