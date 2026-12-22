@@ -1,0 +1,14 @@
+DOCUMENT 4: SUPPORT ESCALATION PLAYBOOK (v1.4)
+Effective Date: October 15, 2026
+
+Section 4.1 - Tier 1 Authority Limits
+Tier 1 support agents may issue courtesy store credits up to $25 and approve shipping fee refunds under Section 2.2 without supervisor sign-off.
+
+Section 4.2 - Tier 2 Escalation Triggers
+Escalate immediately to Tier 2 (Senior Support) when:
+1. A refund or credit request exceeds $150.
+2. A customer reports a suspected account compromise or unauthorized charge.
+3. A shipment has been marked "Delivered" for more than 48 hours without the customer receiving it.
+
+Section 4.3 - Response SLA
+Tier 1 tickets must receive an initial human response within 4 business hours. Tier 2 escalated tickets have a 1-hour response SLA during support hours (Mon-Fri, 8:00 AM - 8:00 PM EST).

@@ -1,0 +1,11 @@
+DOCUMENT 5: ORDER-STATUS API & RATE LIMITS (v2.0)
+Effective Date: December 1, 2026
+
+Section 5.1 - Endpoint & Authentication
+The internal Order-Status API exposes GET /v2/orders/{order_id} and requires a scoped Bearer token plus an X-Customer-ID header so callers can only read orders belonging to the authenticated customer.
+
+Section 5.2 - Rate Limits & Timeouts
+Service-to-service callers are limited to 120 requests per minute per API client. Requests exceeding this quota return HTTP 429 with a Retry-After header in seconds. Default client read timeout is 5 seconds.
+
+Section 5.3 - Caching Guidance
+Order tracking responses include a Cache-Control: max-age=60 header. Callers should cache responses for up to 60 seconds during peak traffic.

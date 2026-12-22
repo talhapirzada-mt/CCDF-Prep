@@ -1,0 +1,11 @@
+DOCUMENT 3: HARDWARE WARRANTY TERMS (v3.1)
+Effective Date: September 15, 2026
+
+Section 3.1 - Standard Limited Warranty
+All NovaTech-branded hardware devices include a 12-month limited warranty from the original purchase date covering manufacturing defects in materials and workmanship.
+
+Section 3.2 - Exclusions
+This warranty does not cover accidental drops, liquid spills, unauthorized third-party repairs, or normal battery capacity degradation over time.
+
+Section 3.3 - Warranty Replacement Process
+To claim a warranty replacement, customers must provide their order number and a brief video or photo showing the defect. Approved claims receive a prepaid return label and a replacement unit ships within 3 business days of receiving the defective device.

@@ -5,3 +5,4 @@ Hands-on labs and exercises for the **Claude Certified Developer – Foundations
 ## Labs
 - [`W1_2026-12-16/`](./W1_2026-12-16/) — **Day 7:** Recorded SSE stream handler, all 7 `stop_reason` handlers, and exponential backoff retry with a mocked client (`7/7` tests passing).
 - [`W1_2026-12-17/`](./W1_2026-12-17/) — **Day 8:** Config & secrets handling (`ClientConfig`, redaction), per-attempt & total timeout budgets, and idempotent retries (`9/9` tests passing).
+- [`W2_2026-12-22/`](./W2_2026-12-22/) — **Day 11:** Grounded Q&A prompt over 5 policy/API docs with section/quote citations and `"not found in the documents"` fallbacks (`10/10` test questions recorded from `Claude.ai`).

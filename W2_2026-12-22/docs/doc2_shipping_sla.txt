@@ -1,0 +1,13 @@
+DOCUMENT 2: SHIPPING & DELIVERY SLA (v1.9)
+Effective Date: November 1, 2026
+
+Section 2.1 - Domestic Shipping Tiers
+- Standard Ground: 4 to 6 business days ($5.99 flat rate; free on orders $50 or more).
+- Express Two-Day: 2 business days ($14.99 flat rate) for orders placed before 2:00 PM EST.
+- Next-Day Air: 1 business day ($24.99 flat rate) for orders placed before 12:00 PM EST.
+
+Section 2.2 - Delayed Shipment Credit
+If an Express Two-Day or Next-Day Air package is delayed by more than 1 business day due to carrier fault, the customer is eligible for a full refund of the shipping fee upon request.
+
+Section 2.3 - International Shipping
+We currently ship to Canada, the United Kingdom, and Germany via International Tracked Courier (7 to 12 business days). Customs duties and import taxes are the responsibility of the recipient.
