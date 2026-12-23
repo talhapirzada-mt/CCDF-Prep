@@ -1,0 +1,50 @@
+test_five_broken_responses_fail_defensively (__main__.TestTicketParser.test_five_broken_responses_fail_defensively) ... ok
+test_five_valid_responses_parse_cleanly (__main__.TestTicketParser.test_five_valid_responses_parse_cleanly) ... ok
+test_markdown_fenced_json_is_recovered (__main__.TestTicketParser.test_markdown_fenced_json_is_recovered) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+=== DAY 12 DEFENSIVE PARSER TEST LOG (10 INPUTS) ===
+
+[1/10] Claude.ai #1 (Shipping delay)
+  Input : {"category":"shipping","priority":"medium","customer":{"name":"Maya Lin","email":"maya.lin@example.com","order_id":"ORD-88412"},"summary":"Express Two-Day order is late with no tracking movement for 3 days; customer requests a shipping fee refund."}
+  Result: PASS -> {"category": "shipping", "priority": "medium", "customer": {"name": "Maya Lin", "email": "maya.lin@example.com", "order_id": "ORD-88412"}, "summary": "Express Two-Day order is late with no tracking movement for 3 days; customer requests a shipping fee refund."}
+
+[2/10] Claude.ai #2 (Account compromise)
+  Input : {"category":"account_access","priority":"urgent","customer":{"name":"Carlos Mendez","email":"c.mendez@example.com","order_id":null},"summary":"Account was accessed from an unknown IP and the password changed; customer is locked out and requests an immediate freeze."}
+  Result: PASS -> {"category": "account_access", "priority": "urgent", "customer": {"name": "Carlos Mendez", "email": "c.mendez@example.com", "order_id": null}, "summary": "Account was accessed from an unknown IP and the password changed; customer is locked out and requests an immediate freeze."}
+
+[3/10] Claude.ai #3 (Duplicate charge)
+  Input : {"category":"billing","priority":"high","customer":{"name":"Priya Nair","email":"priya.nair@example.com","order_id":"ORD-77109"},"summary":"Customer returned unopened headphones 10 days ago but sees two identical charges instead of a refund."}
+  Result: PASS -> {"category": "billing", "priority": "high", "customer": {"name": "Priya Nair", "email": "priya.nair@example.com", "order_id": "ORD-77109"}, "summary": "Customer returned unopened headphones 10 days ago but sees two identical charges instead of a refund."}
+
+[4/10] Claude.ai #4 (Warranty claim)
+  Input : {"category":"warranty","priority":"medium","customer":{"name":"Liam O'Connor","email":"liam.oc@example.com","order_id":"ORD-90211"},"summary":"NovaTech SmartHub stopped powering on after 2 months with no physical damage; customer requests a warranty replacement."}
+  Result: PASS -> {"category": "warranty", "priority": "medium", "customer": {"name": "Liam O'Connor", "email": "liam.oc@example.com", "order_id": "ORD-90211"}, "summary": "NovaTech SmartHub stopped powering on after 2 months with no physical damage; customer requests a warranty replacement."}
+
+[5/10] Claude.ai #5 (Dark mode question)
+  Input : {"category":"technical","priority":"low","customer":{"name":"Hannah Kim","email":"hkim@example.com","order_id":null},"summary":"Customer asks whether the desktop app has a dark mode toggle in settings."}
+  Result: PASS -> {"category": "technical", "priority": "low", "customer": {"name": "Hannah Kim", "email": "hkim@example.com", "order_id": null}, "summary": "Customer asks whether the desktop app has a dark mode toggle in settings."}
+
+[6/10] Broken #6 (Invalid JSON - truncated at max_tokens)
+  Input : {"category": "billing", "priority": "high", "customer": {"name": "Sam", "email":
+  Result: REJECTED (INVALID_JSON) -> JSON decode failed at line 1, col 81: Expecting value
+
+[7/10] Broken #7 (Missing required fields)
+  Input : {"category": "shipping", "customer": {"name": "Alex"}}
+  Result: REJECTED (MISSING_FIELDS) -> Missing required top-level fields: priority, summary; Missing customer fields: email, order_id
+
+[8/10] Broken #8 (Wrong types - priority is int, customer is string, order_id is bool)
+  Input : {"category": "technical", "priority": 1, "customer": "Alex Doe", "summary": "App crashes on launch."}
+  Result: REJECTED (WRONG_TYPE) -> 'priority' must be string, got int.; 'customer' must be object, got str.
+
+[9/10] Broken #9 (Values outside allowed enum list)
+  Input : {"category": "marketing", "priority": "critical", "customer": {"name": "Lee", "email": "lee@example.com", "order_id": null}, "summary": "Requesting promo code."}
+  Result: REJECTED (INVALID_ENUM) -> 'category'='marketing' not in ['account_access', 'billing', 'shipping', 'technical', 'warranty'].; 'priority'='critical' not in ['high', 'low', 'medium', 'urgent'].
+
+[10/10] Broken #10 (Wrong top-level type - JSON array instead of object)
+  Input : [{"category": "billing"}]
+  Result: REJECTED (WRONG_TYPE) -> Top-level value must be a JSON object, got list.
+
