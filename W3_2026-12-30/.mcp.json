@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "mythic-game-blender": {
+      "command": "python3",
+      "args": ["mythic_mcp_server.py"]
+    }
+  }
+}
