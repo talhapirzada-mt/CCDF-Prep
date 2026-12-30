@@ -6,12 +6,24 @@ dependencies so it works out of the box with Claude Code and MCP Inspector.
 
 from __future__ import annotations
 
+import base64
 import json
+import os
+import subprocess
 import sys
+import tempfile
+import time
+import traceback
+from pathlib import Path
 from typing import Any
 
-SERVER_INFO = {"name": "mythic-game-blender-mcp", "version": "1.0.0"}
+SERVER_INFO = {"name": "mythic-game-blender-mcp", "version": "1.1.0"}
 PROTOCOL_VERSION = "2024-11-05"
+
+BLENDER_BIN = os.environ.get("BLENDER_PATH", "/Applications/Blender.app/Contents/MacOS/Blender")
+BLENDER_TIMEOUT_SECONDS = 120
+LAB_DIR = Path(__file__).resolve().parent
+OUTPUT_DIR = LAB_DIR / "output"
 
 TIER_POLY_BUDGET = {"common": 2500, "epic": 12000, "mythic": 35000}
 PANTHEON_PALETTES = {
@@ -54,9 +66,12 @@ TOOLS = [
     {
         "name": "generate_blender52_script",
         "description": (
-            "Generate a runnable Blender 5.2 LTS (bpy) Python script that creates a "
-            "procedural mythological game prop with Principled BSDF materials and clean "
-            "collection placement. Use when you want executable Blender 5.2 LTS code."
+            "Generate a Blender 5.2 LTS (bpy) Python script that creates a mythological "
+            "game prop with a metallic Principled BSDF material, placed in the "
+            "'Mythic_Props' collection. By default it only returns the script. Set "
+            "run_in_blender to true to also build it in headless Blender, which saves a "
+            ".blend file and returns its path, measured size and a preview render "
+            "(takes several seconds). It does not change a Blender window that is open."
         ),
         "inputSchema": {
             "type": "object",
@@ -74,7 +89,11 @@ TOOLS = [
                 },
                 "accent_color_hex": {
                     "type": "string",
-                    "description": "Optional hex color for emissive rune/trim, e.g. '#D4AF37'.",
+                    "description": "Optional base color of the metal, 6-digit hex. Default '#D4AF37' (gold).",
+                },
+                "run_in_blender": {
+                    "type": "boolean",
+                    "description": "Build the prop in headless Blender and return a preview. Default false.",
                 },
             },
         },
@@ -82,29 +101,71 @@ TOOLS = [
 ]
 
 
-def _hex_to_rgba(hex_color: str) -> tuple[float, float, float, float]:
-    cleaned = hex_color.strip().lstrip("#")
-    if len(cleaned) != 6:
+def _hex_to_rgba(hex_color: Any) -> tuple[float, float, float, float]:
+    """Convert sRGB hex to the linear RGBA that Blender shader inputs expect."""
+    cleaned = hex_color.strip().lstrip("#") if isinstance(hex_color, str) else ""
+    if len(cleaned) != 6 or any(c not in "0123456789abcdefABCDEF" for c in cleaned):
         raise ValueError("accent_color_hex must be a 6-digit hex color like '#D4AF37'.")
-    r = int(cleaned[0:2], 16) / 255.0
-    g = int(cleaned[2:4], 16) / 255.0
-    b = int(cleaned[4:6], 16) / 255.0
-    return (round(r, 3), round(g, 3), round(b, 3), 1.0)
+    srgb = [int(cleaned[i : i + 2], 16) / 255.0 for i in (0, 2, 4)]
+    r, g, b = (round(c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4, 4) for c in srgb)
+    return (r, g, b, 1.0)
 
 
-def _run_generate_mythic_asset_spec(args: dict[str, Any]) -> dict[str, Any]:
-    name = args.get("asset_name", "").strip()
+def _text_block(payload: dict[str, Any]) -> dict[str, Any]:
+    return {"type": "text", "text": json.dumps(payload, indent=2)}
+
+
+def _build_in_blender(script: str, prop_type: str) -> tuple[dict[str, Any], bytes]:
+    """Run the script in headless Blender; return the build facts and the preview PNG."""
+    if not Path(BLENDER_BIN).is_file():
+        raise RuntimeError(f"Blender not found at {BLENDER_BIN}. Set the BLENDER_PATH environment variable.")
+
+    OUTPUT_DIR.mkdir(exist_ok=True)
+    stem = f"{prop_type}_{time.strftime('%Y%m%d_%H%M%S')}"
+    blend_path, png_path = OUTPUT_DIR / f"{stem}.blend", OUTPUT_DIR / f"{stem}.png"
+
+    with tempfile.TemporaryDirectory() as tmp:
+        script_path = Path(tmp) / "prop.py"
+        script_path.write_text(script, encoding="utf-8")
+        try:
+            # stdin/stdout carry the MCP messages, so Blender must not inherit either one.
+            proc = subprocess.run(
+                [BLENDER_BIN, "-b", "--factory-startup", "--python-exit-code", "1",
+                 "-P", str(LAB_DIR / "blender_runner.py"),
+                 "--", str(script_path), str(blend_path), str(png_path)],
+                stdin=subprocess.DEVNULL,
+                capture_output=True,
+                text=True,
+                timeout=BLENDER_TIMEOUT_SECONDS,
+            )
+        except subprocess.TimeoutExpired:
+            raise RuntimeError(f"Blender did not finish within {BLENDER_TIMEOUT_SECONDS} seconds.") from None
+
+    marker = "BLENDER_RESULT "
+    result = next((ln[len(marker):] for ln in proc.stdout.splitlines() if ln.startswith(marker)), None)
+    if proc.returncode != 0 or result is None or not png_path.is_file():
+        raise RuntimeError(f"Blender failed (exit {proc.returncode}): {(proc.stderr or proc.stdout).strip()[-500:]}")
+
+    facts = json.loads(result)
+    facts["blend_file"] = str(blend_path)
+    facts["preview_png"] = str(png_path)
+    return facts, png_path.read_bytes()
+
+
+def _run_generate_mythic_asset_spec(args: dict[str, Any]) -> list[dict[str, Any]]:
+    name = args.get("asset_name")
+    name = name.strip() if isinstance(name, str) else ""
     pantheon = args.get("pantheon", "")
     tier = args.get("tier", "")
     if not name:
         raise ValueError("asset_name must be a non-empty string.")
-    if pantheon not in PANTHEON_PALETTES:
+    if not isinstance(pantheon, str) or pantheon not in PANTHEON_PALETTES:
         raise ValueError(f"pantheon must be one of {sorted(PANTHEON_PALETTES)}.")
-    if tier not in TIER_POLY_BUDGET:
+    if not isinstance(tier, str) or tier not in TIER_POLY_BUDGET:
         raise ValueError(f"tier must be one of {sorted(TIER_POLY_BUDGET)}.")
 
     palette = PANTHEON_PALETTES[pantheon]
-    return {
+    payload = {
         "asset_name": name,
         "target_dcc": "Blender 5.2 LTS",
         "pantheon": pantheon,
@@ -113,17 +174,21 @@ def _run_generate_mythic_asset_spec(args: dict[str, Any]) -> dict[str, Any]:
         "collection_name": f"Mythic_{pantheon.title()}_{tier.title()}",
         "pbr_material": palette,
     }
+    return [_text_block(payload)]
 
 
-def _run_generate_blender52_script(args: dict[str, Any]) -> dict[str, Any]:
+def _run_generate_blender52_script(args: dict[str, Any]) -> list[dict[str, Any]]:
     prop_type = args.get("prop_type", "")
     height = args.get("height_meters")
     accent_hex = args.get("accent_color_hex", "#D4AF37")
+    run_in_blender = args.get("run_in_blender", False)
 
-    if prop_type not in {"temple_pillar", "sacred_altar", "rune_obelisk"}:
+    if prop_type not in ("temple_pillar", "sacred_altar", "rune_obelisk"):
         raise ValueError("prop_type must be 'temple_pillar', 'sacred_altar', or 'rune_obelisk'.")
     if isinstance(height, bool) or not isinstance(height, (int, float)) or not (0.5 <= float(height) <= 20.0):
         raise ValueError("height_meters must be a number between 0.5 and 20.0.")
+    if not isinstance(run_in_blender, bool):
+        raise ValueError("run_in_blender must be true or false.")
 
     rgba = _hex_to_rgba(accent_hex)
     h = float(height)
@@ -131,7 +196,7 @@ def _run_generate_blender52_script(args: dict[str, Any]) -> dict[str, Any]:
     if prop_type == "temple_pillar":
         primitive_call = f"bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius={round(h * 0.14, 3)}, depth={h}, location=(0, 0, {round(h / 2, 3)}))"
     elif prop_type == "sacred_altar":
-        primitive_call = f"bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, {round(h / 2, 3)})); bpy.context.active_object.scale = ({round(h * 1.4, 3)}, {round(h * 0.9, 3)}, {h})"
+        primitive_call = f"bpy.ops.mesh.primitive_cube_add(size=1.0, location=(0, 0, {round(h / 2, 3)})); bpy.context.active_object.scale = ({round(h * 1.4, 3)}, {round(h * 0.9, 3)}, {h}); bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)"
     else:
         primitive_call = f"bpy.ops.mesh.primitive_cone_add(vertices=4, radius1={round(h * 0.2, 3)}, radius2={round(h * 0.06, 3)}, depth={h}, location=(0, 0, {round(h / 2, 3)}))"
 
@@ -141,25 +206,37 @@ def _run_generate_blender52_script(args: dict[str, Any]) -> dict[str, Any]:
             "import bpy",
             "",
             f"{primitive_call}",
-            f"obj = bpy.context.active_object",
+            "obj = bpy.context.active_object",
             f"obj.name = 'Mythic_{prop_type}'",
             "",
+            "col = bpy.data.collections.get('Mythic_Props') or bpy.data.collections.new('Mythic_Props')",
+            "if col.name not in bpy.context.scene.collection.children:",
+            "    bpy.context.scene.collection.children.link(col)",
+            "for old in list(obj.users_collection):",
+            "    old.objects.unlink(obj)",
+            "col.objects.link(obj)",
+            "",
             "mat = bpy.data.materials.new(name=f'{obj.name}_Mat')",
-            "mat.use_nodes = True",
-            "bsdf = mat.node_tree.nodes.get('Principled BSDF')",
+            "bsdf = next(n for n in mat.node_tree.nodes if n.type == 'BSDF_PRINCIPLED')",
             f"bsdf.inputs['Base Color'].default_value = {rgba}",
             "bsdf.inputs['Metallic'].default_value = 0.75",
             "bsdf.inputs['Roughness'].default_value = 0.28",
             "obj.data.materials.append(mat)",
         ]
     )
-    return {
+    payload: dict[str, Any] = {
         "blender_version": "5.2 LTS",
         "prop_type": prop_type,
         "height_meters": h,
         "accent_color_hex": accent_hex,
         "bpy_script": script,
     }
+    if not run_in_blender:
+        return [_text_block(payload)]
+
+    payload["blender_run"], png = _build_in_blender(script, prop_type)
+    image = {"type": "image", "data": base64.b64encode(png).decode("ascii"), "mimeType": "image/png"}
+    return [_text_block(payload), image]
 
 
 def handle_request(req: dict[str, Any]) -> dict[str, Any] | None:
@@ -168,7 +245,8 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any] | None:
     req_id = req.get("id")
     params = req.get("params") or {}
 
-    if method == "notifications/initialized":
+    # JSON-RPC notifications have no id and must never be answered.
+    if "id" not in req:
         return None
 
     if method == "initialize":
@@ -193,9 +271,9 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any] | None:
         arguments = params.get("arguments") or {}
         try:
             if tool_name == "generate_mythic_asset_spec":
-                payload = _run_generate_mythic_asset_spec(arguments)
+                content = _run_generate_mythic_asset_spec(arguments)
             elif tool_name == "generate_blender52_script":
-                payload = _run_generate_blender52_script(arguments)
+                content = _run_generate_blender52_script(arguments)
             else:
                 return {
                     "jsonrpc": "2.0",
@@ -208,11 +286,11 @@ def handle_request(req: dict[str, Any]) -> dict[str, Any] | None:
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,
-                "result": {
-                    "content": [{"type": "text", "text": json.dumps(payload, indent=2)}],
-                },
+                "result": {"content": content},
             }
-        except ValueError as exc:
+        except Exception as exc:  # a failed tool call must not take the server down
+            if not isinstance(exc, (ValueError, RuntimeError)):
+                traceback.print_exc(file=sys.stderr)
             return {
                 "jsonrpc": "2.0",
                 "id": req_id,

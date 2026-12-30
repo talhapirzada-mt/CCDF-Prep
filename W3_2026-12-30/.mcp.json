@@ -3,6 +3,10 @@
     "mythic-game-blender": {
       "command": "python3",
       "args": ["mythic_mcp_server.py"]
+    },
+    "blender-studio": {
+      "command": "python3",
+      "args": ["blender_studio/blender_studio_mcp.py"]
     }
   }
 }

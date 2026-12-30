@@ -1,0 +1,12 @@
+test_bad_arguments_are_explained (__main__.TestBlenderStudio.test_bad_arguments_are_explained) ... ok
+test_handshake_and_tool_list (__main__.TestBlenderStudio.test_handshake_and_tool_list) ... ok
+test_inspect_api_operator_node_and_search (__main__.TestBlenderStudio.test_inspect_api_operator_node_and_search) ... ok
+test_look_returns_an_image_and_restores_the_scene (__main__.TestBlenderStudio.test_look_returns_an_image_and_restores_the_scene) ... ok
+test_python_changes_persist_and_return_data (__main__.TestBlenderStudio.test_python_changes_persist_and_return_data) ... ok
+test_python_errors_name_the_line_and_do_not_end_the_session (__main__.TestBlenderStudio.test_python_errors_name_the_line_and_do_not_end_the_session) ... ok
+test_render_still_and_video (__main__.TestBlenderStudio.test_render_still_and_video) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 7.075s
+
+OK
