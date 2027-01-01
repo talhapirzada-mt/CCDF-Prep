@@ -1,0 +1,15 @@
+$ python3 .claude/scripts/test_check_lab.py
+
+test_broken_link (__main__.CheckLab.test_broken_link) ... ok
+test_clean_folder_passes (__main__.CheckLab.test_clean_folder_passes) ... ok
+test_cv_by_file_name (__main__.CheckLab.test_cv_by_file_name) ... ok
+test_missing_folder (__main__.CheckLab.test_missing_folder) ... ok
+test_missing_readme (__main__.CheckLab.test_missing_readme) ... ok
+test_private_details_are_found_but_not_repeated (__main__.CheckLab.test_private_details_are_found_but_not_repeated) ... ok
+test_sample_addresses_are_allowed (__main__.CheckLab.test_sample_addresses_are_allowed) ... ok
+test_skill_name_must_match_folder (__main__.CheckLab.test_skill_name_must_match_folder) ... ok
+
+----------------------------------------------------------------------
+Ran 8 tests in 0.095s
+
+OK

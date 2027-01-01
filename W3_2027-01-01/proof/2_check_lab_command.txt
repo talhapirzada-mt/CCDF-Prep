@@ -1,0 +1,23 @@
+$ claude -p "/check-lab ../W2_2026-12-23"
+(Claude Code 2.1.193. This is the prompt Claude receives. Claude Code ran the script and put its results in.)
+
+# Check a lab folder
+
+Result of the automatic checks:
+
+Folder: W2_2026-12-23
+FAIL  README.md is missing
+PASS  all links between files work
+PASS  no private details found in 5 files
+PASS  no cache files or very large files
+PASS  the main README lists W2_2026-12-23
+PASS  Daily Deliverables copy is the same
+Total: 5 passed, 0 warnings, 1 failed
+
+Using that result:
+
+1. Say in one line whether the folder is ready to push.
+2. For every FAIL and WARN, give the file, the problem and the smallest fix. Do not change anything yet.
+3. Read the folder's `README.md`, then draft the "What I completed" line for the daily plan: one sentence, at most 50 words, only things that are really in the folder.
+
+Never commit or push from this command.

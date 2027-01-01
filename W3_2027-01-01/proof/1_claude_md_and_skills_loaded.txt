@@ -1,0 +1,13 @@
+$ claude -p "/context"
+(Claude Code 2.1.193, run in this folder. Paths shortened, and skills from outside this folder left out.)
+
+## Context Usage
+### Memory Files
+| Type | Path | Tokens |
+| User | ~/.claude/CLAUDE.md | 0 |
+| Project | W3_2027-01-01/CLAUDE.md | 0 |
+### Skills
+| Skill | Source | Tokens |
+| client-interview-preparation | Project | ~200 |
+| mythology-prop-research | Project | ~200 |
+| check-lab | Project | ~40 |
